@@ -61,8 +61,8 @@ button.btn.y:hover{background:var(--yd)}
 .fo{padding:3px 9px;border-radius:12px;border:1px solid #b8d4c0;background:#fff;font-size:10px;cursor:pointer;color:var(--g);font-weight:500}
 .fo.on{background:var(--g);color:#fff;border-color:var(--g)}
 .bdg{font-size:9px;padding:2px 6px;border-radius:8px;font-weight:500;background:var(--gp);color:var(--g);border:.5px solid #b8d4c0;white-space:nowrap;margin-left:auto}
-#cw{overflow:auto;background:#d8d8d8;padding:10px;border-radius:7px}
-#sc{position:relative;background:#f0f7f2;box-shadow:0 2px 10px rgba(0,0,0,.15);margin:0 auto}
+#cw{overflow:hidden;background:#f0f7f2;padding:0;border-radius:7px;position:relative}
+#sc{position:relative;background:#f0f7f2;box-shadow:0 4px 20px rgba(0,0,0,.2);}
 .cv-hdr{background:var(--g);position:relative;overflow:hidden;display:flex;align-items:center;gap:12px}
 .cv-hdr-bg{position:absolute;right:-8px;top:-8px;width:160px;height:160px;opacity:.1;pointer-events:none}
 .cv-hdr img.logo{flex-shrink:0;object-fit:contain}
@@ -70,7 +70,7 @@ button.btn.y:hover{background:var(--yd)}
 .cv-sub{color:var(--y);font-weight:600;letter-spacing:.4px;margin-top:3px}
 .cv-tc{display:inline-block;margin-top:5px;background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);border-radius:12px;border:.5px solid rgba(255,255,255,.25);font-size:9px;padding:2px 9px}
 .cv-bar{background:var(--y)}
-.cv-tbl{width:100%;border-collapse:separate}
+.cv-tbl{width:calc(100% - 8px);border-collapse:separate;table-layout:fixed;margin:0 4px}
 .cv-th{font-weight:600;text-align:center;border-radius:5px;color:#fff;background:var(--g);white-space:nowrap}
 .cv-tt{color:#888;text-align:right;white-space:nowrap;vertical-align:top;font-weight:500;padding-right:6px}
 .cv-td{vertical-align:top}
@@ -92,7 +92,14 @@ button.btn.y:hover{background:var(--yd)}
   <div class="sb-h">學生名單</div>
   <div id="SL" style="margin-bottom:7px"></div>
   <button class="sb-btn out" onclick="addS()">＋ 新增學生</button>
-  <button class="sb-btn yel" onclick="loadDemo()">載入學生範本</button>
+  <button class="sb-btn yel" onclick="loadDemo()">📚 載入學期間課表範本</button>
+  <button class="sb-btn yel" style="background:#3a7a52;color:#f5c842;margin-top:3px" onclick="loadSummerDemo()">☀️ 載入寒暑假課表範本</button>
+  <div style="margin-top:10px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.2)">
+    <div style="font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.8px;font-weight:500;margin-bottom:5px">資料管理</div>
+    <button class="sb-btn out" onclick="exportJSON()" title="匯出所有學生資料為 JSON 備份檔">⬇ 匯出備份</button>
+    <button class="sb-btn out" onclick="importJSON()" title="從 JSON 備份檔匯入資料">⬆ 匯入備份</button>
+    <button class="sb-btn out" onclick="clearAll()" style="color:#c0392b;border-color:#c0392b" title="清除所有儲存資料">🗑 清除資料</button>
+  </div>
 </div>
 <div style="min-width:0">
   <div id="NM" class="nos">← 請新增或選擇學生</div>
@@ -109,27 +116,33 @@ button.btn.y:hover{background:var(--yd)}
       <table class="ct">
         <thead><tr>
           <th style="width:16px"></th>
-          <th style="width:20%">課程名稱</th>
-          <th style="width:13%">副標題</th>
-          <th style="width:9%">開始</th>
-          <th style="width:9%">結束</th>
-          <th style="width:29%">上課日</th>
-          <th style="width:11%">顏色</th>
+          <th style="width:19%">課程名稱</th>
+          <th style="width:12%">副標題</th>
+          <th style="width:8%">開始</th>
+          <th style="width:8%">結束</th>
+          <th style="width:26%">上課日</th>
+          <th style="width:6%;text-align:center;color:#2d5a3d" title="勾選後此課程在預覽時會合併成一整排橫條">↔<br><span style="font-size:8px;font-weight:400">合併</span></th>
+          <th style="width:10%">顏色</th>
           <th style="width:4%"></th>
         </tr></thead>
         <tbody id="CR"></tbody>
       </table>
+      <div style="font-size:10px;color:#888;margin-bottom:5px;padding:4px 6px;background:#fffbe6;border-radius:5px;border-left:3px solid #f5c842">💡 <b>合併跨欄</b>：勾選後，該課程在預覽課表時會合併成橫跨所有上課日的一整排</div>
       <button class="add-row" onclick="addR()">＋ 新增課程</button>
-      <div class="btns">
+      <div class="btns" style="margin-bottom:10px">
         <button class="btn g" onclick="goTab(1)">預覽課表 →</button>
         <button class="btn" onclick="dupS()">複製此學生</button>
+      </div>
+      <div style="margin-top:4px">
+        <label style="font-size:10px;color:#888;display:block;margin-bottom:3px;font-weight:500">📌 備註（會顯示在課表下方）</label>
+        <textarea id="NT" rows="3" oninput="saveNotes()" placeholder="例：暖心陪伴所為彈性托育服務，有需求請提前告知老師。&#10;戶外教學當天有另外通知。" style="width:100%;font-size:11px;padding:6px 8px;border:.5px solid #ccc;border-radius:6px;resize:vertical;font-family:inherit;color:#333;background:#fff;line-height:1.6"></textarea>
       </div>
     </div>
     <div class="pnl" id="P1">
       <div class="ptb">
         <label>字體：</label>
         <div id="FP" style="display:flex;gap:4px;flex-wrap:wrap"></div>
-        <span class="bdg" id="OB">橫式 A4</span>
+        <span class="bdg" id="OB" style="font-size:11px;padding:3px 10px">橫式 A4</span>
       </div>
       <div id="cw">
         <div id="sc">
@@ -158,7 +171,7 @@ button.btn.y:hover{background:var(--yd)}
 </div>
 </div>
 <script>
-const A4L={w:1050,h:740},A4P={w:740,h:1050};
+const A4L={w:1123,h:794},A4P={w:794,h:1123};
 const DAYS=['Mon','Tue','Wed','Thu','Fri'];
 const DL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday'};
 const COLS=['c1','c2','c3','c4','c5','c6','c7','c8'];
@@ -201,25 +214,30 @@ function showMain(){
   document.getElementById('MA').style.display='block';
 }
 function addS(){
-  students.push({name:'新學生',teacher:'MS ABIGAIL HSU',courses:[]});
-  cur=students.length-1;rSB();showMain();fillForm();goTab(0);
+  students.push({name:'新學生',teacher:'MS ABIGAIL HSU',courses:[],notes:''});
+  cur=students.length-1;rSB();showMain();fillForm();goTab(0);saveAll();
 }
-function selS(i){saveNT();cur=i;rSB();showMain();fillForm();goTab(0);}
+function selS(i){saveNT();cur=i;rSB();showMain();fillForm();goTab(0);saveAll();}
 function delS(i,e){
   e.stopPropagation();students.splice(i,1);
   if(cur>=students.length)cur=students.length-1;rSB();
   if(!students.length){cur=-1;document.getElementById('NM').style.display='block';document.getElementById('MA').style.display='none';}
-  else{showMain();fillForm();goTab(0);}
+  else{showMain();fillForm();goTab(0);}saveAll();
 }
 function dupS(){
-  saveNT();var c=JSON.parse(JSON.stringify(students[cur]));c.name+=' (複製)';
+  saveNT();var c=JSON.parse(JSON.stringify(students[cur]));if(!c.notes)c.notes='';c.name+=' (複製)';
   students.push(c);cur=students.length-1;rSB();showMain();fillForm();goTab(0);
 }
-function syncN(){if(cur>=0){students[cur].name=document.getElementById('FN').value;rSB();}}
+function syncN(){if(cur>=0){students[cur].name=document.getElementById('FN').value;rSB();saveAll();}}
+function saveNotes(){
+  if(cur<0)return;
+  students[cur].notes=document.getElementById('NT').value;saveAll();
+}
 function saveNT(){
   if(cur<0)return;
   var n=document.getElementById('FN').value,t=document.getElementById('FT').value;
   if(n)students[cur].name=n;if(t)students[cur].teacher=t;
+  var nt=document.getElementById('NT');if(nt)students[cur].notes=nt.value;
 }
 function fillForm(){
   if(cur<0)return;
@@ -228,11 +246,12 @@ function fillForm(){
   document.getElementById('FT').value=s.teacher;
   document.getElementById('CR').innerHTML='';
   s.courses.forEach(function(c){mkRow(c);});
+  document.getElementById('NT').value=s.notes||'';
 }
 function goTab(i){
   document.querySelectorAll('.tab').forEach(function(t,j){t.classList.toggle('on',i===j);});
   document.querySelectorAll('.pnl').forEach(function(p,j){p.classList.toggle('on',i===j);});
-  if(i===1){saveNT();bFP();renderPrev();}
+  if(i===1){saveNT();saveAll();bFP();renderPrev();}
 }
 
 function addR(d){
@@ -262,6 +281,7 @@ function mkRow(c){
     +'<td><input type="time" value="'+c.start+'" oninput="upd('+c.id+',\'start\',this.value)"/></td>'
     +'<td><input type="time" value="'+c.end+'" oninput="upd('+c.id+',\'end\',this.value)"/></td>'
     +'<td><div class="dps">'+dpHtml+'</div></td>'
+    +'<td style="text-align:center;vertical-align:middle"><label style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:8px;color:#888"><input type="checkbox" data-cid="'+c.id+'"'+( c.span?' checked':'')+' title="勾選後此課程橫跨所有已選日期合併為一格" onchange="updSpan(this)" style="width:14px;height:14px;cursor:pointer;accent-color:#2d5a3d"/>↔</label></td>'
     +'<td><div class="cls">'+clHtml+'</div></td>'
     +'<td><button class="xb" onclick="delR('+c.id+')">×</button></td>';
   tr.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',String(c.id));setTimeout(function(){tr.classList.add('dragging');},0);});
@@ -275,23 +295,29 @@ function mkRow(c){
     var fi=cs.findIndex(function(x){return x.id===fid;}),ti=cs.findIndex(function(x){return x.id===c.id;});
     if(fi<0||ti<0)return;
     var mv=cs.splice(fi,1)[0];cs.splice(ti,0,mv);
-    document.getElementById('CR').innerHTML='';cs.forEach(function(x){mkRow(x);});
+    document.getElementById('CR').innerHTML='';cs.forEach(function(x){mkRow(x);});saveAll();
   });
   document.getElementById('CR').appendChild(tr);
 }
-function upd(id,f,v){if(cur<0)return;var c=students[cur].courses.find(function(c){return c.id===id;});if(c)c[f]=v;}
+function updSpan(el){
+  var id=parseInt(el.getAttribute('data-cid'));
+  if(cur<0||isNaN(id))return;
+  var course=students[cur].courses.find(function(cc){return cc.id===id;});
+  if(course){course.span=el.checked;saveAll();}
+}
+function upd(id,f,v){if(cur<0)return;var c=students[cur].courses.find(function(c){return c.id===id;});if(c){c[f]=v;saveAll();}}
 function togD(id,d,el){
   if(cur<0)return;var c=students[cur].courses.find(function(c){return c.id===id;});if(!c)return;
   var i=c.days.indexOf(d);
-  if(i>=0){c.days.splice(i,1);el.classList.remove('on');}else{c.days.push(d);el.classList.add('on');}
+  if(i>=0){c.days.splice(i,1);el.classList.remove('on');}else{c.days.push(d);el.classList.add('on');}saveAll();
 }
 function setCol(id,cl,el){
   if(cur<0)return;var c=students[cur].courses.find(function(c){return c.id===id;});if(!c)return;
-  c.color=cl;document.getElementById('R'+id).querySelectorAll('.cl').forEach(function(d){d.classList.remove('on');});el.classList.add('on');
+  c.color=cl;document.getElementById('R'+id).querySelectorAll('.cl').forEach(function(d){d.classList.remove('on');});el.classList.add('on');saveAll();
 }
 function delR(id){
   if(cur<0)return;students[cur].courses=students[cur].courses.filter(function(c){return c.id!==id;});
-  var el=document.getElementById('R'+id);if(el)el.remove();
+  var el=document.getElementById('R'+id);if(el)el.remove();saveAll();
 }
 
 function getOrient(cs){
@@ -300,14 +326,34 @@ function getOrient(cs){
   var cols=DAYS.filter(function(d){return cs.some(function(c){return c.days.indexOf(d)>=0;});}).length;
   return rows>cols*1.5?'portrait':'landscape';
 }
+function scalePreview(){
+  var cw=document.getElementById('cw');
+  var sc=document.getElementById('sc');
+  if(!cw||!sc)return;
+  /* Get cw width - this is the available preview area */
+  var available=cw.parentElement ? cw.parentElement.clientWidth-4 : cw.clientWidth;
+  var actualW=parseInt(sc.style.width)||794;
+  var actualH=sc.offsetHeight||1123;
+  /* Scale so sc fits exactly in available width */
+  var scale=available/actualW;
+  if(scale>1)scale=1;
+  sc.style.transformOrigin='top left';
+  sc.style.transform='scale('+scale+')';
+  sc.style.marginLeft='0px';
+  sc.style.marginTop='0px';
+  /* Set cw size to match the scaled sc */
+  cw.style.width=(actualW*scale)+'px';
+  cw.style.height=Math.ceil(actualH*scale)+'px';
+  cw.style.overflow='visible';
+}
 function setA4(or){
   var isP=or==='portrait',d=isP?A4P:A4L;
-  var sc=document.getElementById('sc');sc.style.width=d.w+'px';sc.style.minHeight=d.h+'px';
-  document.getElementById('HD').style.padding=isP?'11px 18px 9px':'14px 22px 12px';
-  var ls=isP?58:66;
+  var sc=document.getElementById('sc');sc.style.width=d.w+'px';sc.style.minHeight='';
+  document.getElementById('HD').style.padding=isP?'14px 20px 12px':'18px 24px 16px';
+  var ls=isP?66:80;
   document.getElementById('LG').style.width=ls+'px';document.getElementById('LG').style.height=ls+'px';
   document.getElementById('CT').style.fontSize=isP?'20px':'26px';
-  document.getElementById('CS').style.fontSize=isP?'12px':'15px';
+  document.getElementById('CS').style.fontSize=isP?'13px':'15px';
   document.getElementById('CB').style.height='4px';
   document.getElementById('OB').textContent=isP?'直式 A4':'橫式 A4';
 }
@@ -346,7 +392,7 @@ function renderPrev(){
     tl.innerHTML='<p style="text-align:center;color:#aaa;padding:1.5rem;font-size:12px">尚未新增有效課程</p>';
     applyF();return;
   }
-  var or=getOrient(cs);setA4(or);
+  var or=getOrient(cs);setA4(or);setTimeout(scalePreview,50);
   var isP=or==='portrait',dim=isP?A4P:A4L;
   var tSet=new Set();cs.forEach(function(c){tSet.add(toMin(c.start));tSet.add(toMin(c.end));});
   var mArr=Array.from(tSet).sort(function(a,b){return a-b;});
@@ -370,33 +416,84 @@ function renderPrev(){
       else{var n=1;while(s2+n<nS&&grid[d2][s2+n]&&grid[d2][s2+n].id===c.id)n++;sp[d2][s2]=n;}
     }
   }
-  var hdrH=isP?90:80,bH=dim.h-hdrH-4-26;
-  var rH=Math.max(36,Math.floor(bH/nS)-3);
-  var fs=Math.min(isP?15:17,Math.max(13,Math.floor(rH*.42)));
-  var fss=Math.max(12,fs-2),fst=Math.max(13,fs-1),fsh=Math.min(16,fs);
-  var pd=Math.max(6,Math.floor(rH*.15)),gap=isP?3:4,ttW=isP?46:54;
+  var hdrH=isP?100:90;
+  /* reserve space for tagline (always) + notes (if present) */
+  var taglineH=isP?22:24;
+  /* Measure notes height accurately */
+  var notesH=0;
+  if(s.notes&&s.notes.trim()){
+    var tmp=document.createElement('div');
+    tmp.style.cssText='position:absolute;visibility:hidden;width:'+(dim.w-40)+'px;font-size:'+(isP?9:10)+'px;line-height:1.7;padding:10px 14px;';
+    tmp.innerHTML=s.notes.replace(/\n/g,'<br>');
+    document.body.appendChild(tmp);
+    notesH=tmp.offsetHeight+50; /* +50 for box padding and header */
+    document.body.removeChild(tmp);
+  }
+  var bH=dim.h-hdrH-4-30-taglineH-notesH;
+  /* ensure minimum usable body height */
+  bH=Math.max(bH, dim.h*0.4);
+  var rH=Math.max(20,Math.floor(bH/nS)-2);
+  var fs=Math.min(isP?16:18,Math.max(13,Math.floor(rH*.42)));
+  var fss=Math.max(12,fs-2),fst=Math.max(13,fs-1),fsh=Math.min(15,fs);
+  var pd=Math.max(5,Math.floor(rH*.13)),gap=isP?2:3,ttW=isP?28:34;
+  var colW=Math.floor((dim.w-ttW-28)/aD.length); /* -28 for left+right margin */
   var hdr='<th style="width:'+ttW+'px"></th>'+aD.map(function(d){
-    return '<th class="cv-th" style="font-size:'+fsh+'px;padding:'+(pd+1)+'px 4px">'+DL[d]+'</th>';
+    return '<th class="cv-th" style="width:'+colW+'px;font-size:'+fsh+'px;padding:'+(pd+1)+'px 4px">'+DL[d]+'</th>';
   }).join('');
   var rows='';
   for(var si=0;si<nS;si++){
     var cells='<td class="cv-tt" style="font-size:'+fst+'px;padding-top:'+pd+'px;width:'+ttW+'px">'+toStr(mArr[si])+'</td>';
     for(var di=0;di<nD;di++){
-      if(sp[di][si]===0)continue;
+      if(sp[di][si]===0||sp[di][si]===-1)continue;
       var cc=grid[di][si],rs=sp[di][si],cH=rH*rs+gap*(rs-1);
-      if(!cc)cells+='<td class="cv-td" rowspan="'+rs+'" style="padding:'+(gap/2)+'px"></td>';
-      else {
+      if(!cc){cells+='<td class="cv-td" rowspan="'+rs+'" style="padding:'+(gap/2)+'px"></td>';continue;}
+      /* ── SPAN mode: course spans across multiple day columns (colspan) ── */
+      if(cc.span){
+        /* count how many consecutive day columns this course occupies */
+        var cs2=1;
+        while(di+cs2<nD && grid[di+cs2][si] && grid[di+cs2][si].id===cc.id) cs2++;
+        /* skip the merged columns */
+        for(var skip=1;skip<cs2;skip++){sp[di+skip][si]=-1;}
+        var spanW=cs2;
+        var spanCellH=cH;
         var ico=getIcon(cc.name);
         var nm=cc.name
           .replace('個別指導&評量','個別指導​&​評量')
           .replace('完成國小作業','完成國小​作業')
           .replace('線上真人口說','線上​真人口說')
           .replace('發音&閱讀','發音​&閱讀')
-          .replace('單字&句型','單字​&句型');
+          .replace('單字&句型','單字​&句型')
+          .replace('預備A Plus上學趣','預備A Plus​上學趣')
+          .replace('暖心陪伴所','暖心​陪伴所')
+          
+          .replace('美味驚喜時刻','美味​驚喜​時刻')
+          .replace('元氣補給站','元氣​補給站')
+          .replace('戶外教學 / 暖心陪伴所','戶外教學 /​ 暖心​陪伴所')
+          .replace('電力恢復中','電力​恢復中')
+          .replace('IEE英文課程','IEE​英文​課程');
+        var sInner=ico?'<span style="margin-right:4px">'+ico+'</span>'+nm:nm;
+        var fSlot='<div class="sn" style="font-size:'+fs+'px;line-height:1.35">'+sInner+'</div>';
+        if(cc.sub) fSlot+='<div class="ss" style="font-size:'+fss+'px;margin-top:2px">'+cc.sub+'</div>';
+        cells+='<td class="cv-td" rowspan="'+rs+'" colspan="'+spanW+'" style="padding:'+(gap/2)+'px"><div class="cv-slot '+cc.color+'" style="min-height:'+spanCellH+'px;padding:'+pd+'px 10px;text-align:center">'+fSlot+'</div></td>';
+      } else {
+        var ico=getIcon(cc.name);
+        var nm=cc.name
+          .replace('戶外教學 / 暖心陪伴所','戶外教學 /<br>暖心陪伴所')
+          .replace('個別指導&評量','個別指導​&​評量')
+          .replace('完成國小作業','完成國小​作業')
+          .replace('線上真人口說','線上​真人口說')
+          .replace('發音&閱讀','發音​&閱讀')
+          .replace('單字&句型','單字​&句型')
+          .replace('預備A Plus上學趣','預備A Plus​上學趣')
+          .replace('暖心陪伴所','暖心​陪伴所')
+          .replace('美味驚喜時刻','美味​驚喜​時刻')
+          .replace('元氣補給站','元氣​補給站')
+          .replace('電力恢復中','電力​恢復中')
+          .replace('IEE英文課程','IEE​英文​課程');
         var slotInner='';
         if(ico) slotInner+='<span style="margin-right:3px">'+ico+'</span>';
         slotInner+=nm;
-        var fullSlot='<div class="sn" style="font-size:'+fs+'px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere">'+slotInner+'</div>';
+        var fullSlot='<div class="sn" style="font-size:'+fs+'px;line-height:1.35;word-break:break-all;overflow-wrap:anywhere">'+slotInner+'</div>';
         if(cc.sub) fullSlot+='<div class="ss" style="font-size:'+fss+'px;margin-top:2px">'+cc.sub+'</div>';
         cells+='<td class="cv-td" rowspan="'+rs+'" style="padding:'+(gap/2)+'px"><div class="cv-slot '+cc.color+'" style="min-height:'+cH+'px;padding:'+pd+'px 6px">'+fullSlot+'</div></td>';
       }
@@ -405,25 +502,126 @@ function renderPrev(){
   }
   rows+='<tr><td class="cv-tt" style="font-size:'+fst+'px;width:'+ttW+'px">'+toStr(mArr[mArr.length-1])+'</td>'+aD.map(function(){return '<td></td>';}).join('')+'</tr>';
   var bPd=isP?9:12;
-  tl.style.padding=bPd+'px '+(bPd+4)+'px 0px';tl.style.background='#f0f7f2';
+  tl.style.padding=bPd+'px '+(bPd+6)+'px '+(bPd+4)+'px '+(bPd+2)+'px';tl.style.background='#f0f7f2';
   tl.innerHTML='<table class="cv-tbl" style="border-spacing:'+gap+'px"><thead><tr>'+hdr+'</tr></thead><tbody>'+rows+'</tbody></table>'
-    +'<div style="text-align:right;padding:'+(bPd-2)+'px '+(bPd+4)+'px '+(bPd+2)+'px;font-size:'+(isP?10:11)+'px;color:#2d5a3d;letter-spacing:1.5px;font-style:italic;opacity:.75;font-family:Georgia,serif">We don\'t just teach, we inspire.</div>';
+    +(s.notes&&s.notes.trim()?'<div style="margin:'+(bPd)+'px '+(bPd+4)+'px 0px;padding:10px 14px 14px;background:rgba(255,255,255,0.6);border-radius:8px;border-left:3px solid #2d5a3d"><div style="font-size:'+(isP?9:10)+'px;font-weight:600;color:#2d5a3d;margin-bottom:4px;letter-spacing:.5px">📌 備註</div><div style="font-size:'+(isP?9:10)+'px;color:#3a3a3a;line-height:1.7;white-space:pre-wrap">'+s.notes+'</div></div>':'')
+    +'<div style="text-align:right;padding:'+(bPd-2)+'px '+(bPd+4)+'px '+(bPd+2)+'px;font-size:'+(isP?10:11)+'px;color:#2d5a3d;letter-spacing:1.5px;font-style:italic;opacity:.75;font-family:Georgia,serif">We don\'t just teach, we inspire.</div><div style="height:'+(bPd+8)+'px"></div>';
+  tl.style.background='#f0f7f2';
   applyF();
+  /* No height lock — sc grows to fit table + notes + tagline */
+  setTimeout(scalePreview,50);
 }
 
 function xPNG(){
-  html2canvas(document.getElementById('sc'),{scale:2,backgroundColor:'#f0f7f2',useCORS:true,logging:false}).then(function(c){
-    var a=document.createElement('a');a.download=(students[cur]?students[cur].name:'schedule')+'_aplus.png';a.href=c.toDataURL('image/png');a.click();
+  var sc=document.getElementById('sc');
+  html2canvas(sc,{scale:2,backgroundColor:'#f0f7f2',useCORS:true,logging:false}).then(function(canvas){
+    var a=document.createElement('a');
+    a.download=(students[cur]?students[cur].name:'schedule')+'_aplus.png';
+    a.href=canvas.toDataURL('image/png');
+    a.click();
   }).catch(function(e){alert('匯出失敗：'+e.message);});
 }
+
 function xPDF(){
-  html2canvas(document.getElementById('sc'),{scale:2,backgroundColor:'#f0f7f2',useCORS:true,logging:false}).then(function(c){
+  var sc=document.getElementById('sc');
+  html2canvas(sc,{scale:2,backgroundColor:'#f0f7f2',useCORS:true,logging:false}).then(function(c){
     var jp=window.jspdf,pdf=new jp.jsPDF({orientation:getOrient((students[cur]||{courses:[]}).courses.filter(function(x){return x.name&&x.days&&x.days.length&&isTime(x.start);})),unit:'mm',format:'a4'});
     var pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),mg=5;
     var r=Math.min((pw-mg*2)/c.width,(ph-mg*2)/c.height);
     pdf.addImage(c.toDataURL('image/png'),'PNG',(pw-c.width*r)/2,(ph-c.height*r)/2,c.width*r,c.height*r);
     pdf.save((students[cur]?students[cur].name:'schedule')+'_aplus.pdf');
   }).catch(function(e){alert('匯出失敗：'+e.message);});
+}
+
+/* ── localStorage 自動儲存 ── */
+function saveAll(){
+  try{
+    var data={students:students,cur:cur,nextId:nid};
+    localStorage.setItem('aplus_schedule',JSON.stringify(data));
+  }catch(e){console.warn('儲存失敗',e);}
+}
+function loadAll(){
+  try{
+    var raw=localStorage.getItem('aplus_schedule');
+    if(!raw)return false;
+    var data=JSON.parse(raw);
+    if(data.students&&data.students.length){
+      students=data.students;
+      /* ensure all courses have required fields */
+      students.forEach(function(s){
+        if(!s.notes)s.notes='';
+        (s.courses||[]).forEach(function(cc){
+          if(!isTime(cc.start))cc.start='13:00';
+          if(!isTime(cc.end))cc.end='14:00';
+          if(!Array.isArray(cc.days))cc.days=[];
+          if(!cc.color)cc.color='c1';
+          if(typeof cc.span==='undefined')cc.span=false;
+        });
+      });
+      nid=data.nextId||0;
+      cur=data.cur>=0&&data.cur<students.length?data.cur:0;
+      return true;
+    }
+  }catch(e){console.warn('載入失敗',e);}
+  return false;
+}
+function clearAll(){
+  if(!confirm('確定要清除所有儲存的資料嗎？此動作無法復原。'))return;
+  localStorage.removeItem('aplus_schedule');
+  students=[];cur=-1;nid=0;
+  rSB();
+  document.getElementById('NM').style.display='block';
+  document.getElementById('MA').style.display='none';
+  showToast('已清除所有資料');
+}
+function exportJSON(){
+  var data=JSON.stringify({students:students,cur:cur,nextId:nid},null,2);
+  var a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(data);
+  a.download='aplus_schedule_backup.json';
+  a.click();
+  showToast('已匯出備份檔案');
+}
+function importJSON(){
+  var input=document.createElement('input');
+  input.type='file';input.accept='.json';
+  input.onchange=function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var data=JSON.parse(ev.target.result);
+        if(data.students&&Array.isArray(data.students)){
+          students=data.students;
+          students.forEach(function(s){
+            if(!s.notes)s.notes='';
+            (s.courses||[]).forEach(function(cc){
+              if(!isTime(cc.start))cc.start='13:00';
+              if(!isTime(cc.end))cc.end='14:00';
+              if(!Array.isArray(cc.days))cc.days=[];
+              if(!cc.color)cc.color='c1';
+              if(typeof cc.span==='undefined')cc.span=false;
+            });
+          });
+          nid=data.nextId||0;
+          cur=data.cur>=0&&data.cur<students.length?data.cur:0;
+          saveAll();rSB();
+          if(students.length>0){showMain();fillForm();goTab(0);}
+          showToast('✓ 匯入成功！已載入 '+students.length+' 位學生');
+        }else{alert('檔案格式不正確');}
+      }catch(e){alert('匯入失敗：'+e.message);}
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+function showToast(msg){
+  var t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';
+    t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2d5a3d;color:#fff;padding:8px 18px;border-radius:20px;font-size:12px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+    document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._timer);t._timer=setTimeout(function(){t.style.opacity='0';},2200);
 }
 
 function loadDemo(){
@@ -456,6 +654,49 @@ function loadDemo(){
   students.push({name:'學生姓名',teacher:'MS ABIGAIL HSU',courses:courses});
   cur=students.length-1;rSB();showMain();fillForm();goTab(0);
 }
+/* ── Summer / Winter Schedule Template ── */
+function loadSummerDemo(){
+  var courses=[
+    /* ── 暖心陪伴所（早上）Mon-Fri ── */
+    {id:nid++,name:'暖心陪伴所',sub:'早上托育，視情況使用此需求',start:'07:00',end:'09:00',days:['Mon','Tue','Wed','Thu','Fri'],color:'c3',span:false},
+    /* ── 固定課程 Mon-Thu ── */
+    {id:nid++,name:'元氣補給站',sub:'午餐時光',start:'12:00',end:'13:00',days:['Mon','Tue','Wed','Thu'],color:'c1',span:false},
+    {id:nid++,name:'電力恢復中',sub:'午休時光',start:'13:00',end:'14:00',days:['Mon','Tue','Wed','Thu'],color:'c3',span:false},
+    {id:nid++,name:'IEE英文課程',sub:'',start:'14:00',end:'15:00',days:['Mon','Tue','Wed','Thu'],color:'c3',span:false},
+    /* ── 週五特別安排 ── */
+    {id:nid++,name:'戶外教學 / 暖心陪伴所',sub:'有報名戶外教學依照通知單集合時間到校接送，沒有參加戶外教學可來托育',start:'12:00',end:'14:00',days:['Fri'],color:'c5',span:false},
+    /* ── 美味驚喜時刻 Mon-Fri ── */
+    {id:nid++,name:'美味驚喜時刻',sub:'點心時光，最早點心後就可以接回家',start:'15:45',end:'16:00',days:['Mon','Tue','Wed','Thu','Fri'],color:'c2',span:false},
+    /* ── 暖心陪伴所（傍晚）Mon-Fri ── */
+    {id:nid++,name:'暖心陪伴所',sub:'傍晚傍晚托育，視情況使用此需求',start:'16:00',end:'18:30',days:['Mon','Tue','Wed','Thu','Fri'],color:'c3',span:false},
+    /* ── 彈性課程時段（請依當週課表填入）── */
+    {id:nid++,name:'▸ 請填入當週課程',sub:'09:00 時段（例：數學領航員、語文練功房…）',start:'09:00',end:'10:00',days:['Mon'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'09:00 時段',start:'09:00',end:'10:00',days:['Tue'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'09:00 時段',start:'09:00',end:'10:00',days:['Wed'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'09:00 時段',start:'09:00',end:'10:00',days:['Thu'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'10:00 時段（例：手作創藝坊、智慧對弈坊…）',start:'10:00',end:'12:00',days:['Mon'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'10:00 時段',start:'10:00',end:'12:00',days:['Tue'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'10:00 時段',start:'10:00',end:'12:00',days:['Wed'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'10:00 時段',start:'10:00',end:'12:00',days:['Thu'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'15:00 時段（例：創意玩轉室、探索小達人…）',start:'15:00',end:'15:45',days:['Mon'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'15:00 時段',start:'15:00',end:'15:45',days:['Tue'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'15:00 時段',start:'15:00',end:'15:45',days:['Wed'],color:'c4',span:false},
+    {id:nid++,name:'▸ 請填入當週課程',sub:'15:00 時段',start:'15:00',end:'15:45',days:['Thu'],color:'c4',span:false},
+  ];
+  students.push({name:'7/27-7/31 小一',teacher:'Ms. Rita Wu',courses:courses,notes:'暖心陪伴所為彈性托育服務，視情況使用，有需求請提前告知老師。\n戶外教學當天依照通知單集合時間到校接送，沒有參加戶外教學的同學可來托育。'});
+  cur=students.length-1;rSB();showMain();fillForm();goTab(0);saveAll();
+  showToast('✓ 已載入寒暑假課表範本，請依當週課程填入黃色時段');
+}
+
+/* ── Auto-load on page start ── */
+window.addEventListener('resize', scalePreview);
+window.addEventListener('load', scalePreview);
+(function(){
+  if(loadAll()&&students.length>0){
+    rSB();showMain();fillForm();goTab(0);
+    showToast('✓ 已自動載入上次資料（'+students.length+'位學生）');
+  }
+})();
 </script>
 </body>
 </html>
